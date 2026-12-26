@@ -5,11 +5,13 @@ name: Coverage
 #
 # The test script was npm's placeholder (`exit 1`), so nothing here had ever
 # been tested. c8 runs with --all, so a file no test loads is in the report at 0
-# and fails the gate rather than disappearing from it: web.js and grader.js are
-# both there now, and the gate stays red about them until they are covered.
+# and fails the gate rather than disappearing from it. On 2026-12-26 the two
+# files it was red about, web.js and grader.js, were given tests: the server is
+# started on a port of the test's own and asked for the page, and the grader is
+# both imported and run as the command line it was written to be, including the
+# two ways it exits and the URL it fetches.
 #
-# Red from the first run on purpose. cancel-in-progress is off: a cancelled gate
-# run is a silent pass.
+# cancel-in-progress is off: a cancelled gate run is a silent pass.
 
 on:
   push:
@@ -49,7 +51,8 @@ jobs:
           set -o pipefail
           npx --yes c8@10 --all --include '*.js' \
             --reporter=json-summary --reporter=text-summary --report-dir=coverage \
-            node --test test/repo.test.mjs 2>&1 | tee test-output.txt
+            node --test test/repo.test.mjs test/grader.test.mjs test/web.test.mjs \
+            2>&1 | tee test-output.txt
 
       # Runs even when the tests failed: a missing or partial report is itself a
       # failed gate, and the message says which file and which measure is short.

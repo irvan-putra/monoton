@@ -4,10 +4,13 @@
   "description": "a sample node.js app for heroku",
   "main": "web.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test test/repo.test.mjs test/grader.test.mjs test/web.test.mjs"
   },
   "dependencies": {
-    "express": "2.5.x"
+    "cheerio": "0.13.1",
+    "commander": "0.6.1",
+    "express": "2.5.11",
+    "restler": "3.4.0"
   },
   "engines": {
     "node": "0.8.x",

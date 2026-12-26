@@ -1,10 +1,11 @@
 // The repository's own smoke tests: the page carries every section the grader
 // looks for, and the checks file is the list of selectors it claims to be.
 //
-// The gate measures web.js and grader.js too. Neither is loaded here: web.js
-// starts an express server on import and grader.js needs cheerio, commander and
-// restler, which this 2013 project never declared. They sit at 0 in the report
-// and the gate stays red about them, which is the state it should show.
+// The gate measures web.js and grader.js too, and each has its own test file
+// beside this one: web.test.mjs starts the server and asks for the page,
+// grader.test.mjs imports the grader and runs it as a command line. The
+// dependencies those files need are declared in package.json at the versions
+// this 2013 project was written against.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
