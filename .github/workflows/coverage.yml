@@ -61,6 +61,12 @@ jobs:
         with:
           node-version: "20"
 
+      # The dependencies the test files import: without this the two files that
+      # need `restler` and `express` cannot load, they are measured at 0, and the
+      # gate reads 48.09% while the code is at 100.
+      - name: Install the dependencies
+        run: npm ci
+
       - name: Tests under coverage
         run: |
           set -o pipefail
