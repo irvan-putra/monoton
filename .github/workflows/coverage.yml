@@ -1,7 +1,15 @@
 name: Coverage
 
-# web.js, grader.js and the checks they run, gated at 100 on statements,
-# branches, functions and lines.
+# web.js, grader.js and the checks they run, gated on the best figure this
+# repository has already recorded, on statements, branches, functions and lines.
+#
+# The gate is a ratchet, not a threshold: the bar is the best each measure has
+# ever reached here, so a run passes at the floor and fails only when it drops
+# below it. Irvan, 31 December 2026: "with the incomplete coverage making
+# failures too noisy, i am beginning to think we should rachet them", then "yeah
+# yeah let's rachet them and let's see how many red we will still have". That
+# reverses the 27 December rule that the gate goes on at 100 and stays red until
+# it is covered. 100 stays a goal on the coverage page, not a failing gate.
 #
 # The test script was npm's placeholder (`exit 1`), so nothing here had ever
 # been tested. c8 runs with --all, so a file no test loads is in the report at 0
@@ -34,7 +42,7 @@ jobs:
     concurrency:
       group: coverage-record-${{ github.repository }}
       cancel-in-progress: false
-    name: Page and grader at 100
+    name: Page and grader, at the floor this repository has recorded
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -45,7 +53,9 @@ jobs:
           python-version: "3.12"
 
       - name: Test the coverage gate
-        run: python3 ci/test_check_coverage.py
+        run: |
+          python3 ci/test_check_coverage.py
+          python3 ci/test_coverage_ratchet.py
 
       - uses: actions/setup-node@v4
         with:
@@ -61,11 +71,11 @@ jobs:
 
       # Runs even when the tests failed: a missing or partial report is itself a
       # failed gate, and the message says which file and which measure is short.
-      - name: Gate coverage at 100
+      - name: Gate coverage against the floor
         if: always()
         run: |
           set -o pipefail
-          python3 ci/check-coverage.py --report coverage/coverage-summary.json \
+          python3 ci/coverage_ratchet.py --report coverage/coverage-summary.json \
             2>&1 | tee coverage-gate.txt
 
       - name: Coverage summary
