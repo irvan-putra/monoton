@@ -15,3 +15,5 @@ One line per open item, and the line points at the issue that carries it.
 
 - [#1 Cover the page and the grader](https://github.com/irvan-putra/monoton/issues/1)
 - [#2 Mutation testing: mutmut, the gate and the first measurement](https://github.com/irvan-putra/monoton/issues/2)
+- [#1 Cover the page and the grader](https://github.com/irvan-putra/monoton/issues/1)
+- [#2 Mutation testing: mutmut, the gate and the first measurement](https://github.com/irvan-putra/monoton/issues/2)
