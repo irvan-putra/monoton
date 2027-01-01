@@ -62,6 +62,42 @@ def load_floor(path):
     return floor
 
 
+def load_noise(path):
+    """How far each measure moves on its own: the widest gap between two points of one source.
+
+    Two points that carry the same source hash measured the same code, so whatever separates
+    them is the measurement's own movement and not a regression. A measure with no such pair
+    gets no entry and no tolerance, so nothing is excused on a guess. A point recorded without
+    a commit has no source and can never pair with anything.
+    """
+    noise = {}
+    if not os.path.exists(path):
+        return noise
+    try:
+        with open(path, encoding="utf-8") as handle:
+            document = json.load(handle)
+    except (json.JSONDecodeError, ValueError):
+        return noise
+    at_source = {}
+    for point in document.get("points") or []:
+        source = point.get("source")
+        if not source:
+            continue
+        for measure in MEASURES:
+            value = point.get(measure)
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                at_source.setdefault(source, {}).setdefault(measure, []).append(float(value))
+    for source, measures in at_source.items():
+        for measure, values in measures.items():
+            if len(values) < 2:
+                continue
+            low, high = min(values), max(values)
+            gap = high - low
+            if measure not in noise or gap > noise[measure][0]:
+                noise[measure] = (gap, source, low, high)
+    return noise
+
+
 def show(value):
     return "   -  " if value is None else "%6.2f%%" % value
 
@@ -89,13 +125,7 @@ def gate(report_path, history_path):
         return 1
 
     floor = load_floor(history_path)
-    fell = [
-        (measure, current[measure], floor[measure])
-        for measure in MEASURES
-        if current[measure] is not None
-        and floor[measure] is not None
-        and current[measure] < floor[measure]
-    ]
+    noise = load_noise(history_path)
 
     recorded = [measure for measure in MEASURES if floor[measure] is not None]
     print("coverage ratchet: floor is the best already recorded here\n")
@@ -103,11 +133,41 @@ def gate(report_path, history_path):
         print("  %-11s %s   floor %s" % (measure, show(current[measure]), show(floor[measure])))
     print()
 
-    if fell:
-        for measure, now, was in fell:
+    print("coverage ratchet: noise, read from two points that measured the same source")
+    for measure in MEASURES:
+        found = noise.get(measure)
+        if found:
+            gap, source, low, high = found
+            print("  %-11s %5.2f   source %s   %.2f and %.2f"
+                  % (measure, gap, source, low, high))
+        else:
+            print("  %-11s  0.00   no pair measured the same source, so nothing is allowed"
+                  % measure)
+    print()
+
+    fell = []
+    for measure in MEASURES:
+        if current[measure] is None or floor[measure] is None:
+            continue
+        shortfall = round(floor[measure] - current[measure], 2)
+        if shortfall <= 0:
+            continue
+        allowed = round(noise.get(measure, (0.0,))[0], 2)
+        if shortfall <= allowed:
             print(
-                "coverage ratchet: %s fell to %.2f%%, below the %.2f%% already recorded here"
-                % (measure, now, was)
+                "coverage ratchet: %s at %.2f%% is %.2f below the %.2f%% recorded here, inside the "
+                "%.2f%% the same source has moved by itself"
+                % (measure, current[measure], shortfall, floor[measure], allowed)
+            )
+            continue
+        fell.append((measure, current[measure], floor[measure], shortfall, allowed))
+
+    if fell:
+        for measure, now, was, shortfall, allowed in fell:
+            print(
+                "coverage ratchet: %s fell to %.2f%%, %.2f below the %.2f%% already recorded here "
+                "and more than the %.2f%% the same source has moved by itself"
+                % (measure, now, shortfall, was, allowed)
             )
         print()
         print(

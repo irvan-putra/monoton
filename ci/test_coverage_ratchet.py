@@ -100,7 +100,7 @@ class RatchetTest(unittest.TestCase):
             history({"statements": 48.09, "branches": 50.0, "functions": 0.0, "lines": 48.09}),
         )
         self.assertEqual(code, 1, out)
-        self.assertIn("statements fell to 47.00%, below the 48.09%", out)
+        self.assertIn("statements fell to 47.00%, 1.09 below the 48.09%", out)
 
     def test_the_floor_is_the_best_point_not_the_last(self):
         code, out = run(
@@ -135,6 +135,55 @@ class RatchetTest(unittest.TestCase):
             history({"statements": 48.09, "branches": None, "functions": None, "lines": 48.09}),
         )
         self.assertEqual(code, 0, out)
+
+
+
+    def test_a_drop_inside_the_noise_the_same_source_has_shown_passes(self):
+        # Two points at one source, 100.00 and 99.50: the measurement moves by 0.50 on its own,
+        # so a run at 99.60 is inside that and is not a regression.
+        with tempfile.TemporaryDirectory() as tmp:
+            code, out = run(
+                tmp,
+                report(statements=99.6, lines=99.6),
+                history(
+                    {"source": "s1", "statements": 100.0, "branches": 100.0,
+                     "functions": 100.0, "lines": 100.0},
+                    {"source": "s1", "statements": 99.5, "branches": 100.0,
+                     "functions": 100.0, "lines": 99.5},
+                ),
+            )
+        self.assertEqual(code, 0, out)
+        self.assertIn("inside the 0.50% the same source has moved by itself", out)
+
+    def test_a_drop_past_the_noise_still_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code, out = run(
+                tmp,
+                report(statements=98.0, lines=98.0),
+                history(
+                    {"source": "s1", "statements": 100.0, "branches": 100.0,
+                     "functions": 100.0, "lines": 100.0},
+                    {"source": "s1", "statements": 99.5, "branches": 100.0,
+                     "functions": 100.0, "lines": 99.5},
+                ),
+            )
+        self.assertEqual(code, 1)
+        self.assertIn("more than the 0.50% the same source has moved by itself", out)
+
+    def test_a_measure_with_no_same_source_pair_has_no_tolerance(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code, out = run(
+                tmp,
+                report(statements=99.0, lines=99.0),
+                history(
+                    {"source": "s1", "statements": 100.0, "branches": 100.0,
+                     "functions": 100.0, "lines": 100.0},
+                    {"source": "s2", "statements": 90.0, "branches": 100.0,
+                     "functions": 100.0, "lines": 90.0},
+                ),
+            )
+        self.assertEqual(code, 1)
+        self.assertIn("no pair measured the same source, so nothing is allowed", out)
 
 
 if __name__ == "__main__":
