@@ -103,7 +103,8 @@ jobs:
         if: always() && github.event_name != 'pull_request'
         run: |
           test -f coverage/coverage-summary.json || { echo "no istanbul summary found, so nothing was recorded"; exit 1; }
-          python3 tools/coverage_point.py --istanbul coverage/coverage-summary.json
+          python3 tools/coverage_point.py --istanbul coverage/coverage-summary.json \
+            --source-path grader.js --source-path web.js
           git config user.name irvan-putra
           git config user.email irvan.putra@gmail.com
           git add coverage-history.json
